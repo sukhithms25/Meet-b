@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String        @id @default(uuid())
+  name         String
+  email        String        @unique
+  password     String
+  createdAt    DateTime      @default(now())
+  meetings     Meeting[]     @relation("HostMeetings")
+  participants Participant[]
+}
+
+model Meeting {
+  id                String             @id @default(uuid())
+  title             String
+  hostId            String
+  isActive          Boolean            @default(true)
+  createdAt         DateTime           @default(now())
+  endedAt           DateTime?
+  host              User               @relation("HostMeetings", fields: [hostId], references: [id])
+  participants      Participant[]
+  recording         Recording?
+  signalingMessages SignalingMessage[]
+  summary           Summary?
+  transcript        Transcript?
+}
+
+model Participant {
+  id        String    @id @default(uuid())
+  userId    String
+  meetingId String
+  joinedAt  DateTime  @default(now())
+  leftAt    DateTime?
+  meeting   Meeting   @relation(fields: [meetingId], references: [id])
+  user      User      @relation(fields: [userId], references: [id])
+}
+
+model SignalingMessage {
+  id        String   @id @default(uuid())
+  meetingId String
+  senderId  String
+  type      String
+  payload   Json
+  createdAt DateTime @default(now())
+  meeting   Meeting  @relation(fields: [meetingId], references: [id])
+}
+
+model Recording {
+  id         String   @id @default(uuid())
+  meetingId  String   @unique
+  fileUrl    String
+  status     String   @default("PENDING")
+  duration   Int?
+  error      String?
+  uploadedAt DateTime @default(now())
+  meeting    Meeting  @relation(fields: [meetingId], references: [id])
+}
+
+model Transcript {
+  id        String   @id @default(uuid())
+  meetingId String   @unique
+  content   String
+  createdAt DateTime @default(now())
+  meeting   Meeting  @relation(fields: [meetingId], references: [id])
+}
+
+model Summary {
+  id          String   @id @default(uuid())
+  meetingId   String   @unique
+  overview    String
+  actionItems Json
+  createdAt   DateTime @default(now())
+  meeting     Meeting  @relation(fields: [meetingId], references: [id])
+}
